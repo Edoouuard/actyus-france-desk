@@ -2,7 +2,7 @@
 if(DB.v!==2){DB.startups=[];DB.rs={};DB.v=2;save();}
 DB.rs=DB.rs||{};
 function radarList(){
-  const base=RADAR.map(r=>({id:r.n,name:r.n,sector:r.t,stage:r.st,date:r.d,amt:r.m,inv:r.inv,src:r.u,pitch:r.p,h:r.h,custom:false}));
+  const base=RADAR.map(r=>({id:r.n,name:r.n,sector:r.t,stage:r.st,date:r.d,amt:r.m,inv:r.inv,src:r.u,pitch:r.p,h:r.h,f:r.f||[],custom:false}));
   const own=(DB.startups||[]).map(s=>({...s,custom:true}));
   return [...own,...base].map(s=>({...s,status:DB.rs[s.id]||s.status||'À qualifier',sc:radarScore(s),m:monthsSince(s.date),w:nextWindow(s)}));
 }
@@ -11,16 +11,26 @@ const hostOf=u=>{try{return new URL(u).hostname.replace('www.','')}catch(e){retu
 FUNDS.forEach(f=>{if(f.type==='vc'&&f.seedA>=8&&!TOPVC.includes(f.n))TOPVC.push(f.n)});
 
 // ===== Radar =====
-let rf={q:'',sec:'',st:'',stat:'',min:0,n:60,tab:'st'};
+let rf={q:'',sec:'',st:'',stat:'',min:0,n:60,tab:'st',fo:false};
 R.radar=()=>{
   const all=radarList().sort((a,b)=>b.sc-a.sc);
   const secs=[...new Set(all.map(s=>s.sector).filter(Boolean))].sort();
-  const L=all.filter(s=>(!rf.sec||s.sector===rf.sec)&&(!rf.st||s.stage===rf.st)&&(!rf.stat||s.status===rf.stat)&&s.sc>=rf.min&&(!rf.q||slugT(s.name+' '+s.inv+' '+(s.pitch||'')).includes(slugT(rf.q))));
+  const L=all.filter(s=>(!rf.sec||s.sector===rf.sec)&&(!rf.st||s.stage===rf.st)&&(!rf.stat||s.status===rf.stat)&&(!rf.fo||(s.f&&s.f.length))&&s.sc>=rf.min&&(!rf.q||slugT(s.name+' '+s.inv+' '+(s.pitch||'')+' '+(s.f||[]).map(p=>p.n).join(' ')).includes(slugT(rf.q))));
   const cnt={};all.filter(s=>s.sc>=60&&s.status!=='Écarté').forEach(s=>(s.inv||'').split(',').map(x=>x.trim()).filter(x=>x&&!/angel/i.test(x)).forEach(v=>{cnt[v]=cnt[v]||{n:0,co:[],sc:0};cnt[v].n++;cnt[v].co.push(s.name);cnt[v].sc+=s.sc}));
   const vcs=Object.entries(cnt).sort((a,b)=>b[1].sc-a[1].sc).slice(0,150);
   $('#main').innerHTML=`<h1>Radar</h1><p class="sub">${all.length} start-up françaises dont le dernier tour (pre-seed, seed ou Série A) date de 6 à 30 mois, d'après Insights French Tech (données au ${fdate(DATA_DATE)} 2026). Les sociétés qui ont relevé depuis sortent automatiquement du radar.</p>
-  <div class="tabs"><button data-tab="st" class="${rf.tab==='st'?'on':''}">Start-up (${L.length})</button><button data-tab="vc" class="${rf.tab==='vc'?'on':''}">VC à appeler (${vcs.length})</button></div><div id="rb"></div>`;
+  <div class="tabs"><button data-tab="st" class="${rf.tab==='st'?'on':''}">Start-up (${L.length})</button><button data-tab="fo" class="${rf.tab==='fo'?'on':''}">Fondateurs (${all.reduce((a,s)=>a+((s.f||[]).length),0)})</button><button data-tab="vc" class="${rf.tab==='vc'?'on':''}">VC à appeler (${vcs.length})</button></div><div id="rb"></div>`;
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{rf.tab=b.dataset.tab;R.radar()});
+  if(rf.tab==='fo'){
+    const P=all.filter(s=>s.f&&s.f.length&&s.status!=='Écarté').flatMap(s=>s.f.map(p=>({...p,s})));
+    $('#rb').innerHTML=`<p class="note" style="margin-top:0">Fondateurs et CEO actuels des start-up du radar les mieux notées (profils LinkedIn rapprochés de la société), triés par score. À contacter quand leur prochain tour equity se prépare.</p>
+    <div class="panel tw"><table><thead><tr><th>Fondateur</th><th>Start-up</th><th>Dernier tour</th><th>Fenêtre</th><th>Score</th><th></th></tr></thead><tbody>
+    ${P.slice(0,rf.n).map(p=>`<tr><td><b>${esc(p.n)}</b><br><small style="color:var(--mute)">${esc(p.r)}${p.b?' · '+esc(p.b):''}</small></td><td><b>${esc(p.s.name)}</b> <span class="tag">${esc(p.s.sector||'')}</span><br><small style="color:var(--mute)">${esc((p.s.pitch||'').slice(0,110))}</small></td><td class="num" style="white-space:nowrap">${p.s.stage} · ${eur(+p.s.amt)}<br><small>${esc((p.s.inv||'').split(',').slice(0,2).join(','))}</small></td><td class="num">${p.s.w.toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</td><td class="num">${p.s.sc}</td><td style="white-space:nowrap"><a class="lnk" href="${esc(p.u)}" target="_blank" rel="noopener">LinkedIn ↗</a> · <button class="lnk" data-fc="${esc(p.s.id)}|${esc(p.n)}">+ CRM</button></td></tr>`).join('')}</tbody></table></div>
+    ${P.length>rf.n?`<div class="bar" style="margin-top:12px"><button class="btn sec" id="more">Afficher plus (${P.length-rf.n})</button></div>`:''}`;
+    if($('#more'))$('#more').onclick=()=>{rf.n+=60;R.radar()};
+    document.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.fc.split('|');const s=all.find(x=>x.id===id),p=s.f.find(x=>x.n===n);DB.contacts.push({id:uid(),type:'inv',org:s.name,name:p.n,role:p.r+' (fondateur)',email:p.u,focus:s.sector,last:'',next:'Premier échange : préparation du prochain tour',nextDate:addD(5),notes:`${s.pitch||''} Dernier tour : ${s.stage} ${s.amt} M€ (${s.date}), ${s.inv}`,prio:s.sc>=80?'A':'B'});b.outerHTML='<span class="tag vc">CRM</span>';save()});
+    return;
+  }
   if(rf.tab==='vc'){
     const inCrm=o=>DB.contacts.find(c=>c.org.toLowerCase()===o.toLowerCase());
     const fi=o=>FUNDS.find(f=>f.n.toLowerCase()===o.toLowerCase());
@@ -37,11 +47,11 @@ R.radar=()=>{
   <select id="rst"><option value="">Tous stades</option>${['Pre-seed','Seed','Série A'].map(s=>`<option ${rf.st===s?'selected':''}>${s}</option>`).join('')}</select>
   <select id="rstat"><option value="">Tous statuts</option>${['À qualifier','Contacté','En discussion','Pas maintenant','Écarté'].map(s=>`<option ${rf.stat===s?'selected':''}>${s}</option>`).join('')}</select>
   <select id="rmin">${[0,50,60,70,80].map(v=>`<option value="${v}" ${rf.min==v?'selected':''}>Score ≥ ${v}</option>`).join('')}</select>
-  <button class="btn" id="add">+ Start-up</button></div>
+  <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="rfo" ${rf.fo?'checked':''}>Avec fondateurs</label><button class="btn" id="add">+ Start-up</button></div>
   <p class="note" style="margin-top:0">Score sur 100 : proximité de la fenêtre de levée (seed + 18 mois, Série A + 24 mois), taille du dernier tour (1,5 à 12 M€) et présence d'un VC actif en seed / A.</p>
   <div class="panel tw"><table><thead><tr><th>Score</th><th>Start-up</th><th>Dernier tour</th><th>Fenêtre</th><th>Investisseurs</th><th>Statut</th><th></th></tr></thead><tbody>
   ${S.map(s=>`<tr><td><span class="score"><i style="width:${s.sc*.4}px"></i><b class="num">${s.sc}</b></span></td>
-  <td style="max-width:320px"><b>${esc(s.name)}</b> <span class="tag">${esc(s.sector||'')}</span><br><small style="color:var(--mute)">${esc(s.pitch||'')}</small>${s.h&&s.h.length?`<br><small>Avant : ${esc(s.h.join(' · '))}</small>`:''}</td>
+  <td style="max-width:320px"><b>${esc(s.name)}</b> <span class="tag">${esc(s.sector||'')}</span><br><small style="color:var(--mute)">${esc(s.pitch||'')}</small>${s.h&&s.h.length?`<br><small>Avant : ${esc(s.h.join(' · '))}</small>`:''}${s.f&&s.f.length?`<div class="fo">${s.f.map(p=>`<a class="lnk" href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.n)}</a> <small>${esc(p.r)}</small>`).join(' · ')}</div>`:''}</td>
   <td class="num" style="white-space:nowrap">${s.stage}<br>${eur(+s.amt)} · ${new Date(s.date).toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}<br><small style="color:var(--mute)">il y a ${Math.round(s.m)} mois</small></td>
   <td class="num ${s.w<TODAY?'bad':''}" style="white-space:nowrap">${s.w.toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</td>
   <td style="max-width:220px;font-size:12px">${esc(s.inv||'—')}</td>
@@ -53,6 +63,7 @@ R.radar=()=>{
   $('#rsec').onchange=e=>{rf.sec=e.target.value;rer()};$('#rst').onchange=e=>{rf.st=e.target.value;rer()};
   $('#rstat').onchange=e=>{rf.stat=e.target.value;rer()};$('#rmin').onchange=e=>{rf.min=+e.target.value;rer()};
   if($('#more'))$('#more').onclick=()=>{rf.n+=60;R.radar()};
+  $('#rfo').onchange=e=>{rf.fo=e.target.checked;rer()};
   document.querySelectorAll('[data-st]').forEach(x=>x.onchange=()=>{DB.rs[x.dataset.st]=x.value;save()});
   document.querySelectorAll('[data-cv]').forEach(x=>x.onclick=()=>{const s=all.find(q=>q.id===x.dataset.cv);DB.rs[s.id]='En discussion';save();editDeal(null,{company:s.name,round:'Série A',lead:(s.inv||'').split(',')[0],notes:`${s.pitch||''}\nDernier tour : ${s.stage} ${s.amt} M€ (${s.date}) — ${s.inv}`,next:'Appeler le lead du dernier tour',nextDate:addD(2)});view='deals'});
   $('#add').onclick=()=>editStartup(null);
