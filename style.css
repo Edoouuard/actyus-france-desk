@@ -86,3 +86,4 @@ textarea{width:100%;min-height:70px}
 .pitch{font-weight:500;font-size:14px!important;margin:8px 0!important}.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}.chip{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--ink)}.kp4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#f6f3ec;border-radius:8px;padding:8px 10px;margin-bottom:8px}.kp4 small{display:block;font-size:11px;color:var(--mute)}.kp4 b{font-size:15px}.deals small{color:var(--mute)}
 
 .fo{margin-top:4px;font-size:12px}.fo small{color:var(--mute)}
+#vsec{max-width:220px}#vq{min-width:200px}
