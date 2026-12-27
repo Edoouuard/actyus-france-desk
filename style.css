@@ -81,3 +81,5 @@ textarea{width:100%;min-height:70px}
 .modal[hidden]{display:none}
 .two{grid-template-columns:minmax(260px,320px) 1fr}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
+.fiche p{margin:0 0 10px;font-size:13px}.fl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:6px 0 3px}.why{border-left:2px solid var(--acc2);padding-left:10px}.pp{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.pp small{display:block;color:var(--mute);font-size:12px}details summary{cursor:pointer;list-style:none}
+.pp .lnk{white-space:nowrap}

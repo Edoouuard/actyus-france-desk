@@ -154,7 +154,7 @@ R.crm=()=>{
   <select id="ty"><option value="">Tous les types</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${crmF.type===k?'selected':''}>${v}</option>`).join('')}</select>
   <button class="btn" id="add">+ Contact</button></div>
   <div class="panel tw"><table><thead><tr>${[['org','Organisation'],['name','Personne'],['type','Type'],['prio','Prio'],['focus','Focus'],['last','Dernier échange'],['nextDate','Prochaine action']].map(([k,l])=>`<th data-s="${k}">${l}${crmF.sort===k?' ↓':''}</th>`).join('')}<th></th></tr></thead>
-  <tbody>${L.map(c=>`<tr><td><b>${esc(c.org)}</b></td><td>${esc(c.name)}<br><small style="color:var(--mute)">${esc(c.role)}</small></td><td><span class="tag ${c.type}">${TYPES[c.type]}</span></td><td class="num">${c.prio}</td><td>${esc(c.focus)}</td><td class="num">${fdate(c.last)}</td><td>${esc(c.next)}${c.nextDate?`<br><small class="num ${c.nextDate<iso(TODAY)?'bad':''}">${fdate(c.nextDate)}</small>`:''}</td><td style="white-space:nowrap"><button class="lnk" data-e="${c.id}">Modifier</button> · <button class="lnk" data-m="${c.id}">Vu aujourd'hui</button></td></tr>`).join('')}</tbody></table></div>`;
+  <tbody>${L.map(c=>`<tr><td><b>${esc(c.org)}</b>${typeof FICHES!=="undefined"&&FICHES[c.org]?`<br><button class="lnk" onclick="fiF.q=${esc(JSON.stringify(c.org))};go('fiches')">Fiche →</button>`:""}</td><td>${esc(c.name)}<br><small style="color:var(--mute)">${esc(c.role)}</small></td><td><span class="tag ${c.type}">${TYPES[c.type]}</span></td><td class="num">${c.prio}</td><td>${esc(c.focus)}</td><td class="num">${fdate(c.last)}</td><td>${esc(c.next)}${c.nextDate?`<br><small class="num ${c.nextDate<iso(TODAY)?'bad':''}">${fdate(c.nextDate)}</small>`:''}</td><td style="white-space:nowrap"><button class="lnk" data-e="${c.id}">Modifier</button> · <button class="lnk" data-m="${c.id}">Vu aujourd'hui</button></td></tr>`).join('')}</tbody></table></div>`;
   $('#q').oninput=e=>{crmF.q=e.target.value;R.crm();const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)};
   $('#ty').onchange=e=>{crmF.type=e.target.value;R.crm()};
   document.querySelectorAll('th[data-s]').forEach(t=>t.onclick=()=>{crmF.sort=t.dataset.s;R.crm()});
@@ -358,11 +358,36 @@ R.pf=()=>{
   calc();
 };
 
+
+// ===== Fiches acteurs =====
+let fiF={q:'',type:''};
+R.fiches=()=>{
+  const L=Object.values(FICHES).filter(f=>(!fiF.type||f.type===fiF.type)&&JSON.stringify(f).toLowerCase().includes(fiF.q.toLowerCase())).sort((a,b)=>a.org.localeCompare(b.org));
+  const crm=o=>DB.contacts.find(c=>c.org.toLowerCase()===o.toLowerCase());
+  const host=u=>{try{return new URL(u).hostname.replace('www.','')}catch(e){return u}};
+  $('#main').innerHTML=`<h1>Fiches acteurs</h1><p class="sub">Thèse, pourquoi les appeler, décideurs avec LinkedIn et contacts publics. Fiches compilées le 27 déc. 2026 à partir de sources web et d'index de profils : à vérifier avant tout envoi.</p>
+  <div class="bar"><input id="q" placeholder="Rechercher un acteur, une personne, un secteur…" value="${esc(fiF.q)}" style="flex:1;max-width:360px">
+  <select id="ty"><option value="">Tous les types</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${fiF.type===k?'selected':''}>${v}</option>`).join('')}</select><span class="note" style="margin:0">${L.length} fiches</span></div>
+  <div class="grid g2">${L.map(f=>{const c=crm(f.org);return `<div class="panel fiche">
+    <div class="bar" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(f.org)} <span class="tag ${f.type}">${TYPES[f.type]}</span></h2>${f.website?`<a class="lnk" href="${esc(f.website)}" target="_blank" rel="noopener">${esc(host(f.website))} ↗</a>`:''}</div>
+    <div class="fl">Thèse</div><p>${esc(f.these)}</p>
+    ${f.deals_recents?`<div class="fl">Opérations récentes</div><p>${esc(f.deals_recents)}</p>`:''}
+    <div class="fl">Pourquoi les appeler</div><p class="why">${esc(f.rationnel)}</p>
+    <div class="fl">Décideurs</div>${f.people.length?f.people.map(p=>`<div class="pp"><div><b>${esc(p.name)}</b><small>${esc(p.role)}</small></div><a class="lnk" href="${esc(p.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a></div>`).join(''):'<p class="note" style="margin:0">Aucun décideur identifié de façon fiable : à chercher sur le site du fonds.</p>'}
+    ${f.emails_publics.length?`<div class="fl">E-mails publics</div><p>${f.emails_publics.map(e=>`<a class="lnk" href="mailto:${esc(e)}">${esc(e)}</a>`).join(' · ')}</p>`:''}
+    <div class="bar" style="margin:12px 0 0;justify-content:space-between">${c?`<span class="tag vc">Dans le CRM${c.last?' · vu le '+fdate(c.last):''}</span>`:`<button class="btn sm" data-add="${esc(f.org)}">+ Ajouter au CRM</button>`}
+    <details><summary class="lnk">Sources (${f.sources.length})</summary>${f.sources.map(s=>`<div><a class="lnk" href="${esc(s)}" target="_blank" rel="noopener">${esc(host(s))}</a></div>`).join('')}</details></div>
+  </div>`}).join('')}</div>`;
+  $('#q').oninput=e=>{fiF.q=e.target.value;R.fiches();const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)};
+  $('#ty').onchange=e=>{fiF.type=e.target.value;R.fiches()};
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const f=FICHES[b.dataset.add];DB.contacts.push({id:uid(),type:f.type,org:f.org,name:f.people[0]?.name||'',role:f.people[0]?.role||'',email:f.people[0]?.linkedin||'',focus:'',last:'',next:'Premier contact',nextDate:addD(3),notes:f.rationnel,prio:'B'});save();R.fiches()});
+};
 // ===== Export / import =====
 $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));a.download='actyus-france-'+iso(TODAY)+'.json';a.click()};
 $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{DB=JSON.parse(t);save();go(view)}catch(err){modal('<h2>Fichier invalide</h2><p>Le JSON n\'a pas pu être lu.</p>')}})};
 $('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').hidden=true};
 go(R[location.hash.slice(1)]?location.hash.slice(1):'home');
+
 
 
 
