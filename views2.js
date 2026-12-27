@@ -18,7 +18,7 @@ R.radar=()=>{
   const L=all.filter(s=>(!rf.sec||s.sector===rf.sec)&&(!rf.st||s.stage===rf.st)&&(!rf.stat||s.status===rf.stat)&&(!rf.fo||(s.f&&s.f.length))&&s.sc>=rf.min&&(!rf.q||slugT(s.name+' '+s.inv+' '+(s.pitch||'')+' '+(s.f||[]).map(p=>p.n).join(' ')).includes(slugT(rf.q))));
   const cnt={};all.filter(s=>s.sc>=60&&s.status!=='Écarté').forEach(s=>(s.inv||'').split(',').map(x=>x.trim()).filter(x=>x&&!/angel/i.test(x)).forEach(v=>{cnt[v]=cnt[v]||{n:0,co:[],sc:0};cnt[v].n++;cnt[v].co.push(s.name);cnt[v].sc+=s.sc}));
   const vcs=Object.entries(cnt).sort((a,b)=>b[1].sc-a[1].sc).slice(0,150);
-  $('#main').innerHTML=`<h1>Radar</h1><p class="sub">${all.length} start-up françaises dont le dernier tour (pre-seed, seed ou Série A) date de 6 à 30 mois, d'après Insights French Tech (données au ${fdate(DATA_DATE)} 2026). Les sociétés qui ont relevé depuis sortent automatiquement du radar.</p>
+  $('#main').innerHTML=`<h1>Radar</h1><p class="sub">${all.length} start-up françaises dont le dernier tour (pre-seed, seed ou Série A) date de moins de 30 mois (les plus récentes sont à suivre pour leur tour suivant), d'après Insights French Tech (données au ${fdate(DATA_DATE)} 2026). Les sociétés qui ont relevé depuis sortent automatiquement du radar.</p>
   <div class="tabs"><button data-tab="st" class="${rf.tab==='st'?'on':''}">Start-up (${L.length})</button><button data-tab="fo" class="${rf.tab==='fo'?'on':''}">Fondateurs (${all.reduce((a,s)=>a+((s.f||[]).length),0)})</button><button data-tab="vc" class="${rf.tab==='vc'?'on':''}">VC à appeler (${vcs.length})</button></div><div id="rb"></div>`;
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{rf.tab=b.dataset.tab;R.radar()});
   if(rf.tab==='fo'){
