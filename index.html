@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Actyus France — Bureau venture debt</title>
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><span class="mark">A</span><div><b>Actyus France</b><small>Venture debt · Seed & A</small></div></div>
+  <nav id="nav">
+    <button data-v="home" class="on">Accueil</button>
+    <button data-v="crm">CRM</button>
+    <button data-v="deals">Dossiers</button>
+    <button data-v="radar">Radar</button>
+    <button data-v="sim">Simulation</button>
+    <button data-v="pf">Portefeuille</button>
+  </nav>
+  <div class="side-foot">
+    <div class="rule">Dette placée <b>avec</b> le tour equity, aux côtés des VC. Jamais en bridge.</div>
+    <button class="ghost" id="exp">Exporter (JSON)</button>
+    <label class="ghost file">Importer<input type="file" id="imp" accept=".json"></label>
+  </div>
+</aside>
+<main id="main"></main>
+<div id="modal" class="modal" hidden><div class="card" id="mbody"></div></div>
+<script src="app.js"></script>
+</body>
+</html>
